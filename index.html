@@ -1,0 +1,120 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>أترجة</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2962c9"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#fff;--fg:#1b1b1f;--mu:#6b6b73;--ac:#2962c9;--bar:#eef1fa;--pill:#d9e2ff;color-scheme:light}
+:root[data-theme=dark]{--bg:#121214;--fg:#e4e2e6;--mu:#9a989f;--ac:#adc6ff;--bar:#1e1f25;--pill:#344265;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Roboto,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 90px}
+button,select,input{font:inherit;color:inherit;background:none;border:0}
+header{display:flex;align-items:center;gap:8px;padding:14px 16px;font-size:22px}header span{flex:1}
+input{width:100%;padding:8px 16px;border-bottom:2px solid var(--ac)}[hidden]{display:none!important}
+#tabs{display:flex;border-bottom:1px solid var(--bar)}#tabs button{flex:1;padding:12px;color:var(--mu)}#tabs .on{color:var(--ac);border-bottom:3px solid var(--ac)}
+h2{font-size:14px;margin:16px 16px 4px}
+.row{display:flex;align-items:center;gap:14px;padding:10px 16px}.row>div{flex:1;min-width:0}.row small{display:block;color:var(--mu)}.row button,.row select{color:var(--ac);font-weight:600}
+.ic{width:40px;height:40px;border-radius:8px;background:var(--pill);display:grid;place-items:center;font-weight:700;flex:none;object-fit:cover}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;padding:8px}
+.tile{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--pill);padding:0}.tile img{width:100%;height:100%;object-fit:cover}
+.tile b{position:absolute;bottom:0;inset-inline:0;padding:20px 6px 6px;color:#fff;background:linear-gradient(transparent,#000c);font-size:13px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--bar);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;font-size:12px;padding:0}nav i{display:block;font-style:normal;font-size:20px;width:56px;margin:auto;border-radius:16px}nav .on i{background:var(--pill)}
+#reader{position:fixed;inset:0;z-index:2;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top)}#close{position:sticky;top:8px;margin:8px;padding:4px 14px;background:var(--bar);border-radius:20px}
+canvas{display:block;width:100%;max-width:900px;margin:0 auto 8px;min-height:200px;background:#fff}
+</style></head><body>
+<header><button id="back" hidden>←</button><span id="title"></span><button id="find" aria-label="Search">🔍</button></header>
+<input id="q" hidden><div id="tabs" hidden></div><main id="main"></main><nav id="nav"></nav>
+<div id="reader" hidden><button id="close">✕</button><div id="pages"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const L=Object.fromEntries(`ar|العربية|الكتب الإسلامية|تعلّم العربية|الصلاة|الحج|الرئيسية|المحملة|قراءة|تحميل
+en|English|Islamic books|Learn Arabic|Prayer|Hajj|Home|Downloads|Read|Download
+fr|Français|Livres islamiques|Apprendre l’arabe|La prière|Le Hajj|Accueil|Téléchargés|Lire|Télécharger
+ru|Русский|Исламские книги|Арабский язык|Намаз|Хадж|Главная|Загрузки|Читать|Скачать
+es|Español|Libros islámicos|Aprender árabe|La oración|El Hach|Inicio|Descargas|Leer|Descargar
+id|Bahasa Indonesia|Buku Islam|Belajar bahasa Arab|Salat|Haji|Beranda|Unduhan|Baca|Unduh
+ms|Bahasa Melayu|Buku Islam|Belajar bahasa Arab|Solat|Haji|Utama|Muat turun|Baca|Muat turun
+ur|اردو|اسلامی کتب|عربی سیکھیں|نماز|حج|ہوم|ڈاؤن لوڈز|پڑھیں|ڈاؤن لوڈ
+bn|বাংলা|ইসলামি বই|আরবি শিখুন|সালাত|হজ্জ|হোম|ডাউনলোডসমূহ|পড়ুন|ডাউনলোড
+tr|Türkçe|İslami kitaplar|Arapça öğren|Namaz|Hac|Ana sayfa|İndirilenler|Oku|İndir
+he|עברית|ספרי אסלאם|לימוד ערבית|תפילה|חג׳|בית|הורדות|קריאה|הורדה
+sw|Kiswahili|Vitabu vya Kiislamu|Jifunze Kiarabu|Swala|Hija|Mwanzo|Vilivyopakuliwa|Soma|Pakua
+ha|Hausa|Littattafan Musulunci|Koyon Larabci|Sallah|Hajji|Gida|Waɗanda aka sauke|Karanta|Sauke
+uz|Oʻzbekcha|Islomiy kitoblar|Arab tili|Namoz|Haj|Bosh sahifa|Yuklanganlar|Oʻqish|Yuklash
+sn|ChiShona|Mabhuku echiIslam|Dzidza chiArabic|Munamato|Hajj|Kumba|Zvakadhawunirodhwa|Verenga|Dhawunirodha
+tg|Тоҷикӣ|Китобҳои исломӣ|Забони арабӣ|Намоз|Ҳаҷ|Асосӣ|Боргириҳо|Хондан|Боргирӣ
+sq|Shqip|Libra islamë|Mëso arabisht|Namazi|Haxhi|Kreu|Shkarkimet|Lexo|Shkarko
+bs|Bosanski|Islamske knjige|Učenje arapskog|Namaz|Hadž|Početna|Preuzeto|Čitaj|Preuzmi
+ja|日本語|イスラーム書籍|アラビア語学習|礼拝|ハッジ|ホーム|保存済み|読む|ダウンロード
+zh|中文|伊斯兰书籍|学习阿拉伯语|礼拜|朝觐|首页|已下载|阅读|下载
+ko|한국어|이슬람 도서|아랍어 배우기|예배|하지|홈|다운로드함|읽기|다운로드
+hi|हिन्दी|इस्लामी किताबें|अरबी सीखें|नमाज़|हज|होम|डाउनलोड की गई|पढ़ें|डाउनलोड
+pt|Português|Livros islâmicos|Aprender árabe|A oração|O Hajj|Início|Baixados|Ler|Baixar
+fa|فارسی|کتاب‌های اسلامی|آموزش عربی|نماز|حج|خانه|بارگیری‌ها|خواندن|دانلود
+de|Deutsch|Islamische Bücher|Arabisch lernen|Gebet|Hadsch|Start|Downloads|Lesen|Laden
+am|አማርኛ|ኢስላማዊ መጻሕፍት|ዐረብኛ ይማሩ|ሶላት|ሐጅ|መነሻ|የወረዱ|አንብብ|አውርድ
+yo|Yorùbá|Àwọn ìwé Islam|Kọ́ èdè Lárúbáwá|Ìrun|Hajj|Ilé|Àwọn tí a gbà|Kà|Gbà sílẹ̀
+so|Soomaali|Kutubta Islaamka|Baro Carabiga|Salaadda|Xajka|Bogga hore|La soo dejiyey|Akhri|Soo deji
+ps|پښتو|اسلامي کتابونه|عربي زده کړه|لمونځ|حج|کور|ډاونلوډ شوي|لوستل|ډاونلوډ
+ku|کوردی|کتێبە ئیسلامییەکان|فێربوونی عەرەبی|نوێژ|حەج|سەرەکی|داگیراوەکان|خوێندنەوە|داگرتن
+ta|தமிழ்|இஸ்லாமிய நூல்கள்|அரபு கற்க|தொழுகை|ஹஜ்|முகப்பு|பதிவிறக்கங்கள்|படி|பதிவிறக்கு
+tl|Filipino|Mga aklat Islamiko|Matuto ng Arabic|Salah|Hajj|Home|Mga na-download|Basahin|I-download
+vi|Tiếng Việt|Sách Islam|Học tiếng Ả Rập|Lễ nguyện Salah|Hajj|Trang chủ|Đã tải|Đọc|Tải về
+th|ไทย|หนังสืออิสลาม|เรียนภาษาอาหรับ|การละหมาด|ฮัจญ์|หน้าแรก|ดาวน์โหลดแล้ว|อ่าน|ดาวน์โหลด
+it|Italiano|Libri islamici|Impara l’arabo|La preghiera|Il Hajj|Home|Scaricati|Leggi|Scarica`.split('\n').map(r=>{const [c,...v]=r.split('|');return [c,v]}));
+const $=id=>document.getElementById(id);let task,tab='lib',sub='ext',src=null,seq=0;
+const el=(t,p={})=>Object.assign(document.createElement(t),p);
+const get=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
+const U={ar:'المكتبة|التحديثات|السجل|تصفّح|المزيد|المصادر|الإضافات|تثبيت|إزالة|الوضع الليلي|لغة التطبيق|بحث',en:'Library|Updates|History|Browse|More|Sources|Extensions|Install|Remove|Dark mode|App language|Search'};
+let ui=get('ui',navigator.language.slice(0,2));if(!L[ui])ui='en';
+let dark=get('dark',matchMedia('(prefers-color-scheme: dark)').matches),W,T;
+const btn=(t,f,c='')=>el('button',{textContent:t,onclick:f,className:c});
+function row(icon,title,note,open,...actions){const r=el('div',{className:'row'}),d=el('div',{textContent:title});d.append(el('small',{textContent:note}));d.onclick=open;r.append(el('span',{className:'ic',textContent:icon}),d,...actions);return r}
+function openBook(b){set('hist',[b,...get('hist',[]).filter(x=>x.url!==b.url)].slice(0,50));read(b.url)}
+async function download(b,a){try{await (await caches.open('books')).add(b.url);const s=get('saved',{});s[b.url]=b;set('saved',s);a.textContent='✓'}catch{alert('⚠️ 📶')}}
+const bookRow=b=>{const a=btn(get('saved',{})[b.url]?'✓':T[7],()=>download(b,a));return row('📕',b.title,L[b.lang]?.[0]||'',()=>openBook(b),a)};
+async function catalog(c){try{const base=`content/${c}/`,d=await (await fetch(base+'catalog.json')).json();for(const k of ['islamic','arabic'])d[k]=(d[k]||[]).map(b=>({title:b.title,url:base+b.file,cover:b.cover&&base+b.cover,lang:c}));return d}catch{return {islamic:[],arabic:[]}}}
+async function show(){
+ const n=++seq,out=[];W=(U[ui]||U.en).split('|');T=L[ui].slice(1);
+ const R=document.documentElement;R.lang=ui;R.dir=['ar','ur','he','fa','ps','ku'].includes(ui)?'rtl':'ltr';R.dataset.theme=dark?'dark':'light';
+ const keys=['lib','upd','hist','browse','more'],inst=get('inst',[]);
+ $('nav').replaceChildren(...keys.map((k,i)=>{const b=btn('',()=>{tab=k;src=null;$('q').value='';show()},tab===k?'on':'');b.append(el('i',{textContent:['📚','🔔','🕘','🧭','⋯'][i]}),W[i]);return b}));
+ $('title').textContent=src?L[src][0]:W[keys.indexOf(tab)];$('back').hidden=!src;$('q').placeholder=W[11];
+ $('tabs').hidden=tab!=='browse'||!!src;
+ $('tabs').replaceChildren(...[['src',5],['ext',6]].map(([k,i])=>btn(W[i],()=>{sub=k;show()},sub===k?'on':'')));
+ if(src){const d=await catalog(src),s=L[src].slice(1);
+  ['islamic','arabic'].forEach((k,i)=>out.push(el('h2',{textContent:s[i]}),...d[k].map(bookRow)));
+  ['prayer','hajj'].forEach((k,i)=>out.push(el('h2',{textContent:s[i+2]}),...(d[k]||[]).map(v=>row('▶',v.title,'YouTube',()=>open('https://www.youtube.com/watch?v='+v.id,'_blank')))));
+ }else if(tab==='browse'){
+  for(const [c,v] of Object.entries(L)){const has=inst.includes(c);if(sub==='src'&&!has)continue;
+   const toggle=btn(W[has?8:7],()=>{set('inst',has?inst.filter(x=>x!==c):[...inst,c]);show()});
+   out.push(row(c.toUpperCase(),v[0],v[1],has?()=>{src=c;show()}:null,toggle))}
+ }else if(tab==='lib'){const g=el('div',{className:'grid'});
+  for(const b of Object.values(get('saved',{}))){const t=btn('',()=>openBook({...b,url:b.url}),'tile');if(b.cover)t.append(el('img',{src:b.cover,alt:''}));t.append(el('b',{textContent:b.title}));g.append(t)}
+  out.push(g);
+ }else if(tab==='upd'){for(const c of inst){const d=await catalog(c);out.push(...[...d.islamic,...d.arabic].reverse().map(bookRow))}
+ }else if(tab==='hist')out.push(...get('hist',[]).map(bookRow));
+ else{const s=el('select',{onchange:()=>{ui=s.value;set('ui',ui);show()}});for(const [c,v] of Object.entries(L))s.add(new Option(v[0],c,false,c===ui));
+  out.push(row('🌙',W[9],'',null,btn(dark?'●':'○',()=>{dark=!dark;set('dark',dark);show()})),row('🌐',W[10],'',null,s))}
+ if(n!==seq)return;$('main').replaceChildren(...out);filter();
+}
+function filter(){const q=$('q').value.toLowerCase();for(const e of $('main').querySelectorAll('.row,.tile'))e.hidden=!e.textContent.toLowerCase().includes(q)}
+$('q').oninput=filter;$('find').onclick=()=>{$('q').hidden=!$('q').hidden;$('q').value='';filter()};$('back').onclick=()=>{src=null;show()};
+for(const [u,b] of Object.entries(get('saved',{})))if(!b.url){const s=get('saved',{});s[u]={...b,url:u};set('saved',s)}
+async function read(url){
+ $('reader').hidden=false;$('pages').replaceChildren();
+ try{
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const hit=await caches.match(url);
+  const t=task=pdfjsLib.getDocument(hit?{data:await hit.arrayBuffer()}:{url});
+  const pdf=await t.promise;
+  const io=new IntersectionObserver(es=>es.forEach(async e=>{
+   if(!e.isIntersecting)return;io.unobserve(e.target);
+   const p=await pdf.getPage(+e.target.dataset.n),vp=p.getViewport({scale:2});
+   e.target.width=vp.width;e.target.height=vp.height;p.render({canvasContext:e.target.getContext('2d'),viewport:vp});
+  }),{rootMargin:'600px'});
+  for(let n=1;n<=pdf.numPages;n++){const cv=el('canvas');cv.dataset.n=n;$('pages').append(cv);io.observe(cv)}
+ }catch{if(!$('reader').hidden){alert('⚠️ 📶');$('reader').hidden=true}}
+}
+$('close').onclick=()=>{$('reader').hidden=true;task&&task.destroy()};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+show();
+</script></body></html>
