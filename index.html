@@ -19,6 +19,7 @@ nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--bar);pa
 nav button{flex:1;font-size:12px;padding:0}nav i{display:block;font-style:normal;font-size:20px;width:56px;margin:auto;border-radius:16px}nav .on i{background:var(--pill)}
 #reader{position:fixed;inset:0;z-index:2;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top)}#close{position:sticky;top:8px;margin:8px;padding:4px 14px;background:var(--bar);border-radius:20px}
 canvas{display:block;width:100%;max-width:900px;margin:0 auto 8px;min-height:200px;background:#fff}
+.vid{display:block;margin:8px 16px 18px;color:inherit;text-decoration:none;max-width:480px}.vid img{width:100%;border-radius:12px}.vid b,.vid small{display:block}.vid small{color:var(--mu)}
 </style></head><body>
 <header><button id="back" hidden>←</button><span id="title"></span><button id="find" aria-label="Search">🔍</button></header>
 <input id="q" hidden><div id="tabs" hidden></div><main id="main"></main><nav id="nav"></nav>
@@ -60,10 +61,10 @@ tl|Filipino|Mga aklat Islamiko|Matuto ng Arabic|Salah|Hajj|Home|Mga na-download|
 vi|Tiếng Việt|Sách Islam|Học tiếng Ả Rập|Lễ nguyện Salah|Hajj|Trang chủ|Đã tải|Đọc|Tải về
 th|ไทย|หนังสืออิสลาม|เรียนภาษาอาหรับ|การละหมาด|ฮัจญ์|หน้าแรก|ดาวน์โหลดแล้ว|อ่าน|ดาวน์โหลด
 it|Italiano|Libri islamici|Impara l’arabo|La preghiera|Il Hajj|Home|Scaricati|Leggi|Scarica`.split('\n').map(r=>{const [c,...v]=r.split('|');return [c,v]}));
-const $=id=>document.getElementById(id);let task,tab='lib',sub='ext',src=null,seq=0;
+const $=id=>document.getElementById(id);let task,cat='islamic',tab='lib',sub='ext',src=null,seq=0;
 const el=(t,p={})=>Object.assign(document.createElement(t),p);
 const get=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},set=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
-const U={ar:'المكتبة|التحديثات|السجل|تصفّح|المزيد|المصادر|الإضافات|تثبيت|إزالة|الوضع الليلي|لغة التطبيق|بحث',en:'Library|Updates|History|Browse|More|Sources|Extensions|Install|Remove|Dark mode|App language|Search'};
+const U={ar:'المكتبة|المقاطع|السجل|تصفّح|المزيد|المصادر|الإضافات|تثبيت|إزالة|الوضع الليلي|لغة التطبيق|بحث',en:'Library|Videos|History|Browse|More|Sources|Extensions|Install|Remove|Dark mode|App language|Search'};
 let ui=get('ui',navigator.language.slice(0,2));if(!L[ui])ui='en';
 let dark=get('dark',matchMedia('(prefers-color-scheme: dark)').matches),W,T;
 const btn=(t,f,c='')=>el('button',{textContent:t,onclick:f,className:c});
@@ -76,10 +77,10 @@ async function show(){
  const n=++seq,out=[];W=(U[ui]||U.en).split('|');T=L[ui].slice(1);
  const R=document.documentElement;R.lang=ui;R.dir=['ar','ur','he','fa','ps','ku'].includes(ui)?'rtl':'ltr';R.dataset.theme=dark?'dark':'light';
  const keys=['lib','upd','hist','browse','more'],inst=get('inst',[]);
- $('nav').replaceChildren(...keys.map((k,i)=>{const b=btn('',()=>{tab=k;src=null;$('q').value='';show()},tab===k?'on':'');b.append(el('i',{textContent:['📚','🔔','🕘','🧭','⋯'][i]}),W[i]);return b}));
+ $('nav').replaceChildren(...keys.map((k,i)=>{const b=btn('',()=>{tab=k;src=null;$('q').value='';show()},tab===k?'on':'');b.append(el('i',{textContent:['📚','▶️','🕘','🧭','⋯'][i]}),W[i]);return b}));
  $('title').textContent=src?L[src][0]:W[keys.indexOf(tab)];$('back').hidden=!src;$('q').placeholder=W[11];
- $('tabs').hidden=tab!=='browse'||!!src;
- $('tabs').replaceChildren(...[['src',5],['ext',6]].map(([k,i])=>btn(W[i],()=>{sub=k;show()},sub===k?'on':'')));
+ $('tabs').hidden=!['browse','lib'].includes(tab)||!!src;
+ $('tabs').replaceChildren(...(tab==='lib'?[['islamic',T[0]],['arabic',T[1]]].map(([k,t])=>btn(t,()=>{cat=k;show()},cat===k?'on':'')):[['src',5],['ext',6]].map(([k,i])=>btn(W[i],()=>{sub=k;show()},sub===k?'on':''))));
  if(src){const d=await catalog(src),s=L[src].slice(1);
   ['islamic','arabic'].forEach((k,i)=>out.push(el('h2',{textContent:s[i]}),...d[k].map(bookRow)));
   ['prayer','hajj'].forEach((k,i)=>out.push(el('h2',{textContent:s[i+2]}),...(d[k]||[]).map(v=>row('▶',v.title,'YouTube',()=>open('https://www.youtube.com/watch?v='+v.id,'_blank')))));
@@ -88,15 +89,18 @@ async function show(){
    const toggle=btn(W[has?8:7],()=>{set('inst',has?inst.filter(x=>x!==c):[...inst,c]);show()});
    out.push(row(c.toUpperCase(),v[0],v[1],has?()=>{src=c;show()}:null,toggle))}
  }else if(tab==='lib'){const g=el('div',{className:'grid'});
-  for(const b of Object.values(get('saved',{}))){const t=btn('',()=>openBook({...b,url:b.url}),'tile');if(b.cover)t.append(el('img',{src:b.cover,alt:''}));t.append(el('b',{textContent:b.title}));g.append(t)}
+  for(const b of Object.values(get('saved',{})).filter(b=>b.url.includes('/'+cat+'/'))){const t=btn('',()=>openBook({...b,url:b.url}),'tile');if(b.cover)t.append(el('img',{src:b.cover,alt:''}));t.append(el('b',{textContent:b.title}));g.append(t)}
   out.push(g);
- }else if(tab==='upd'){for(const c of inst){const d=await catalog(c);out.push(...[...d.islamic,...d.arabic].reverse().map(bookRow))}
+ }else if(tab==='upd'){for(const c of inst.length?inst:[ui]){const d=await catalog(c),s=L[c].slice(1);
+  const list=[...(d.prayer||[]).map(v=>[v,s[2]]),...(d.hajj||[]).map(v=>[v,s[3]])].slice(0,6);
+  out.push(el('h2',{textContent:L[c][0]}),...list.map(([v,k])=>{const a=el('a',{className:'vid',href:'https://www.youtube.com/watch?v='+v.id,target:'_blank',rel:'noopener'});a.append(el('img',{src:`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`,alt:''}),el('b',{textContent:v.title}),el('small',{textContent:k}));return a}));
+  if(!list.length)out.push(el('h2',{textContent:'—'}))}
  }else if(tab==='hist')out.push(...get('hist',[]).map(bookRow));
  else{const s=el('select',{onchange:()=>{ui=s.value;set('ui',ui);show()}});for(const [c,v] of Object.entries(L))s.add(new Option(v[0],c,false,c===ui));
   out.push(row('🌙',W[9],'',null,btn(dark?'●':'○',()=>{dark=!dark;set('dark',dark);show()})),row('🌐',W[10],'',null,s))}
  if(n!==seq)return;$('main').replaceChildren(...out);filter();
 }
-function filter(){const q=$('q').value.toLowerCase();for(const e of $('main').querySelectorAll('.row,.tile'))e.hidden=!e.textContent.toLowerCase().includes(q)}
+function filter(){const q=$('q').value.toLowerCase();for(const e of $('main').querySelectorAll('.row,.tile,.vid'))e.hidden=!e.textContent.toLowerCase().includes(q)}
 $('q').oninput=filter;$('find').onclick=()=>{$('q').hidden=!$('q').hidden;$('q').value='';filter()};$('back').onclick=()=>{src=null;show()};
 for(const [u,b] of Object.entries(get('saved',{})))if(!b.url){const s=get('saved',{});s[u]={...b,url:u};set('saved',s)}
 async function read(url){
